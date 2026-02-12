@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista Verde</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 15px;
+    background: url("fundo.jpg") no-repeat center center fixed;
+    background-size: cover;
+}
+
+.container{
+  max-width:500px;
+  margin:auto;
+}
+
+.total-topo{
+  background:#10b981;
+  color:white;
+  padding:15px;
+  border-radius:15px;
+  text-align:center;
+  font-size:22px;
+  font-weight:bold;
+  margin-bottom:20px;
+}
+
+h1{
+  text-align:center;
+  color:#065f46;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin:5px 0;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+
+button{
+  padding:10px;
+  border:none;
+  color:white;
+  font-weight:bold;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.add-btn{
+  width:100%;
+  background:#10b981;
+  margin-top:5px;
+}
+
+.add-btn:hover{
+  background:#059669;
+}
+
+.item{
+  background:white;
+  margin-top:10px;
+  padding:12px;
+  border-radius:12px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.item.comprado{
+  text-decoration: line-through;
+  opacity:0.6;
+}
+
+.linha{
+  display:flex;
+  gap:5px;
+  margin-top:8px;
+  align-items:center;
+}
+
+.linha input{
+  flex:1;
+}
+
+.excluir{
+  background:red;
+}
+
+.qtd-btn{
+  background:#065f46;
+  width:35px;
+}
+
+.limpar{
+  width:100%;
+  background:#444;
+  margin-top:15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="total-topo">
+Total: R$ <span id="total">0.00</span>
+</div>
+
+<h1> </h1>
+
+<input type="text" id="nome" placeholder="Nome do item">
+<input type="number" id="quantidade" placeholder="Quantidade">
+<select id="categoria">
+  <option value="Mercado">Mercado</option>
+  <option value="Farmácia">Farmácia</option>
+  <option value="Hortifruti">Hortifruti</option>
+  <option value="Outros">Outros</option>
+</select>
+<button class="add-btn" onclick="adicionar()">Adicionar Item</button>
+
+<div id="lista"></div>
+
+<button class="limpar" onclick="limparTudo()">Limpar Tudo</button>
+
+</div>
+
+<script>
+
+let lista = JSON.parse(localStorage.getItem("listaVerde")) || [];
+
+function salvar(){
+  localStorage.setItem("listaVerde", JSON.stringify(lista));
+}
+
+function adicionar(){
+  let nome = document.getElementById("nome").value;
+  let quantidade = parseInt(document.getElementById("quantidade").value);
+  let categoria = document.getElementById("categoria").value;
+  if(!nome || !quantidade){
+    alert("Preencha nome e quantidade");
+    return;
+  }
+
+  lista.push({nome, valor:0, quantidade, categoria, comprado:false});
+  salvar();
+  renderizar();
+
+  document.getElementById("nome").value="";
+  document.getElementById("quantidade").value="";
+}
+
+function excluir(index){
+  lista.splice(index,1);
+  salvar();
+  renderizar();
+}
+
+function atualizar(index, campo, valor){
+  lista[index][campo] = parseFloat(valor) || 0;
+  salvar();
+  renderizar();
+}
+
+function alterarQuantidade(index, delta){
+  lista[index].quantidade += delta;
+  if(lista[index].quantidade < 1){
+    lista[index].quantidade = 1;
+  }
+  salvar();
+  renderizar();
+}
+
+function marcarComprado(index){
+  lista[index].comprado = !lista[index].comprado;
+  salvar();
+  renderizar();
+}
+
+function limparTudo(){
+  if(confirm("Tem certeza que deseja apagar tudo?")){
+    lista = [];
+    salvar();
+    renderizar();
+  }
+}
+
+function renderizar(){
+  let div = document.getElementById("lista");
+  div.innerHTML="";
+  let total = 0;
+
+  lista.forEach((item,index)=>{
+    if(!item.comprado){
+      total += item.valor * item.quantidade;
+    }
+
+    div.innerHTML += `
+    <div class="item ${item.comprado ? 'comprado' : ''}">
+      <strong onclick="marcarComprado(${index})" style="cursor:pointer;">
+  ${item.nome}
+</strong>
+<br>
+<small>Categoria: ${item.categoria || "Mercado"}</small>
+      <div class="linha">
+        <input type="number" placeholder="Valor (R$)" 
+        value="${item.valor}" 
+        onchange="atualizar(${index}, 'valor', this.value)">
+        
+        <button class="qtd-btn" onclick="alterarQuantidade(${index}, -1)">-</button>
+        
+        <span>${item.quantidade}</span>
+        
+        <button class="qtd-btn" onclick="alterarQuantidade(${index}, 1)">+</button>
+        
+        <button class="excluir" onclick="excluir(${index})">X</button>
+      </div>
+    </div>
+    `;
+  });
+
+  document.getElementById("total").innerText = total.toFixed(2);
+}
+
+renderizar();
+
+</script>
+
+</body>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+</html>
